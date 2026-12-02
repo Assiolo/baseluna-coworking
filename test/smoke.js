@@ -152,8 +152,8 @@ async function noisePng(width, height) {
   return sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer();
 }
 
-async function imageBytes(url) {
-  const res = await fetch(url);
+async function imageBytes(url, cookie) {
+  const res = await fetch(url, { headers: cookie ? { cookie } : {} });
   const buf = Buffer.from(await res.arrayBuffer());
   return { status: res.status, type: res.headers.get('content-type') || '', buf };
 }
@@ -289,19 +289,19 @@ async function integration(connectionString) {
       assert.strictEqual(mineImported.json[0].price, 12);
       assert.strictEqual(mineImported.json[0].group, 'group001');
 
-      const reg = await api(base, '/api/register', { method: 'POST', body: { name: 'Ada Admin', email: 'Ada@Example.invalid', password: 'secret1' } });
+      const reg = await api(base, '/api/register', { method: 'POST', body: { name: 'Ada Admin', email: 'Ada@Example.invalid', password: 'secret1', rules: true } });
       assert.strictEqual(reg.status, 200, JSON.stringify(reg.json));
       assert.strictEqual(reg.json.role, 'admin');
       assert.strictEqual(reg.json.email, 'ada@example.invalid');
       adminCookie = cookieHeader(reg.res);
 
-      const dup = await api(base, '/api/register', { method: 'POST', body: { name: 'Altro', email: 'ada@example.invalid', password: 'secret1' } });
+      const dup = await api(base, '/api/register', { method: 'POST', body: { name: 'Altro', email: 'ada@example.invalid', password: 'secret1', rules: true } });
       assert.strictEqual(dup.status, 409);
 
       const me = await api(base, '/api/me', { cookie: adminCookie });
       assert.strictEqual(me.json.email, 'ada@example.invalid');
 
-      const user = await api(base, '/api/register', { method: 'POST', body: { name: 'Ugo Utente', email: 'ugo@example.invalid', password: 'secret2' } });
+      const user = await api(base, '/api/register', { method: 'POST', body: { name: 'Ugo Utente', email: 'ugo@example.invalid', password: 'secret2', rules: true } });
       assert.strictEqual(user.json.role, 'user');
       userCookie = cookieHeader(user.res);
 
@@ -498,7 +498,9 @@ async function integration(connectionString) {
       assert.match(up.json.avatar, /^\/api\/users\/\d+\/avatar\?v=/);
       const listedAfter = fs.existsSync(avDir) ? fs.readdirSync(avDir).filter((f) => f !== '.gitkeep') : [];
       assert.deepStrictEqual(listedAfter, listedBefore);
-      adaAvatar = await imageBytes(base + up.json.avatar);
+      const hiddenAvatar = await imageBytes(base + up.json.avatar);
+      assert.strictEqual(hiddenAvatar.status, 404);
+      adaAvatar = await imageBytes(base + up.json.avatar, adminCookie);
       assert.strictEqual(adaAvatar.status, 200);
       assert.match(adaAvatar.type, /^image\/jpeg/);
       assert.ok(adaAvatar.buf.length < 80 * 1024, 'compressed avatar was ' + adaAvatar.buf.length);
@@ -521,6 +523,115 @@ async function integration(connectionString) {
         [hash]
       );
       await pg.end();
+
+      const page = await fetch(base + '/regolamento');
+      const html = await page.text();
+      assert.strictEqual(page.status, 200);
+      assert.match(html, /id="regolamento"/);
+      assert.match(html, /id="emergenza"/);
+      assert.match(html, /id="privacy"/);
+      assert.doesNotMatch(html, /id="videosorveglianza"/);
+      assert.match(html, /rules-review/);
+      assert.match(html, /\[DA COMPILARE\]/);
+
+      const noRules = await api(base, '/api/register', { method: 'POST', body: { name: 'Senza', email: 'senza-regole@example.invalid', password: 'secret1' } });
+      assert.strictEqual(noRules.status, 400);
+
+      const forbiddenRules = await api(base, '/api/admin/rules', { cookie: importedCookie });
+      assert.strictEqual(forbiddenRules.status, 403);
+      const mineRules = await api(base, '/api/rules', { cookie: adminCookie });
+      assert.strictEqual(mineRules.status, 200);
+      assert.strictEqual(mineRules.json.accepted, true);
+      assert.ok(mineRules.json.sections.some((s) => s.id === 'emergenza'));
+
+      const meConsents = await api(base, '/api/me', { cookie: adminCookie });
+      assert.strictEqual(meConsents.json.consents.promo.granted, false);
+      assert.ok(meConsents.json.consents.promo.at);
+      assert.strictEqual(meConsents.json.consents.photo.granted, false);
+      const promoOn = await api(base, '/api/me/profile', { method: 'PATCH', cookie: adminCookie, body: { promo: true } });
+      assert.strictEqual(promoOn.json.consents.promo.granted, true);
+
+      const editor = await api(base, '/api/admin/rules', { cookie: adminCookie });
+      assert.strictEqual(editor.status, 200, JSON.stringify(editor.json));
+      const draftBody = {
+        cctv: false,
+        fields: { ...editor.json.draft.fields, hours: 'lun-ven 9-18' },
+        sections: editor.json.draft.sections,
+      };
+      const saved = await api(base, '/api/admin/rules/draft', { method: 'PUT', cookie: adminCookie, body: draftBody });
+      assert.strictEqual(saved.status, 200, JSON.stringify(saved.json));
+      assert.strictEqual(saved.json.version, editor.json.publishedVersion);
+      const draftPage = await (await fetch(base + '/regolamento')).text();
+      assert.doesNotMatch(draftPage, /lun-ven 9-18/);
+
+      const noConfirm = await api(base, '/api/admin/rules/publish', { method: 'POST', cookie: adminCookie, body: { ...draftBody, cctv: true } });
+      assert.strictEqual(noConfirm.status, 400);
+      const published = await api(base, '/api/admin/rules/publish', { method: 'POST', cookie: adminCookie, body: { confirm: true, ...draftBody, cctv: true } });
+      assert.strictEqual(published.status, 200, JSON.stringify(published.json));
+      assert.notStrictEqual(published.json.version, editor.json.publishedVersion);
+      const live = await (await fetch(base + '/regolamento')).text();
+      assert.match(live, /lun-ven 9-18/);
+      assert.match(live, /id="videosorveglianza"/);
+
+      const blockedBook = await api(base, '/api/bookings', {
+        method: 'POST', cookie: adminCookie,
+        body: { deskId: 'Z9', mode: 'giornaliero', date: '2026-12-20', slot: 'mattina', payment: 'bonifico' },
+      });
+      assert.strictEqual(blockedBook.status, 403);
+      assert.strictEqual(blockedBook.json.code, 'RULES_NOT_ACCEPTED');
+      const accepted = await api(base, '/api/rules/accept', { method: 'POST', cookie: adminCookie, body: {} });
+      assert.strictEqual(accepted.status, 200, JSON.stringify(accepted.json));
+      const acceptedAgain = await api(base, '/api/rules/accept', { method: 'POST', cookie: adminCookie, body: {} });
+      assert.strictEqual(acceptedAgain.status, 200);
+      assert.strictEqual(acceptedAgain.json.already, true);
+
+      const oldVersion = await api(base, '/api/admin/rules/versions/' + editor.json.publishedVersion, { cookie: adminCookie });
+      assert.strictEqual(oldVersion.status, 200);
+      assert.doesNotMatch(JSON.stringify(oldVersion.json), /lun-ven 9-18/);
+      const csv = await api(base, '/api/admin/rules/acceptances.csv', { cookie: adminCookie });
+      assert.strictEqual(csv.status, 200);
+      assert.match(String(csv.json), /ada@example.invalid/);
+      assert.match(String(csv.json), /Europe\/Rome/);
+
+      const beforeIn = await api(base, '/api/presence/in', { method: 'POST', cookie: adminCookie, body: {} });
+      assert.strictEqual(beforeIn.status, 403);
+      const grant = await api(base, '/api/admin/presence/grants', { method: 'PUT', cookie: adminCookie, body: { userId: reg.json.id, allowed: true } });
+      assert.strictEqual(grant.status, 200, JSON.stringify(grant.json));
+      const entered = await api(base, '/api/presence/in', { method: 'POST', cookie: adminCookie, body: {} });
+      assert.strictEqual(entered.status, 200, JSON.stringify(entered.json));
+      assert.strictEqual(entered.json.inside, true);
+      const now = await api(base, '/api/admin/presence', { cookie: adminCookie });
+      assert.ok(now.json.inside.some((p) => p.email === 'ada@example.invalid'));
+      const left = await api(base, '/api/presence/out', { method: 'POST', cookie: adminCookie, body: {} });
+      assert.strictEqual(left.status, 200);
+      assert.strictEqual(left.json.inside, false);
+      const nowEmpty = await api(base, '/api/admin/presence', { cookie: adminCookie });
+      assert.ok(!nowEmpty.json.inside.some((p) => p.email === 'ada@example.invalid'));
+      const presenceCsv = await api(base, '/api/admin/presence.csv', { cookie: adminCookie });
+      assert.match(String(presenceCsv.json), /ada@example.invalid/);
+
+      const safety = await api(base, '/api/admin/safety', { cookie: adminCookie });
+      assert.strictEqual(safety.status, 200, JSON.stringify(safety.json && safety.json.error));
+      assert.match(safety.json.disclaimer, /RSPP/);
+      assert.ok(safety.json.deadlines.some((d) => d.status === 'missing'));
+      assert.ok(safety.json.checklist.some((c) => c.area === 'lavoratori'));
+      const due = await api(base, '/api/admin/safety/deadlines/estintori', {
+        method: 'PUT', cookie: adminCookie, body: { dueOn: '2020-01-01', warnDays: 30, notes: 'da rinnovare' },
+      });
+      assert.strictEqual(due.status, 200, JSON.stringify(due.json));
+      assert.strictEqual(due.json.status, 'overdue');
+      const check = await api(base, '/api/admin/safety/checks', {
+        method: 'POST', cookie: adminCookie,
+        body: { checkedOn: '2026-12-02', kind: 'estintori', result: 'ok', notes: 'prova' },
+      });
+      assert.strictEqual(check.status, 201, JSON.stringify(check.json));
+      const done = await api(base, '/api/admin/safety/checklist/gdpr', {
+        method: 'PUT', cookie: adminCookie, body: { status: 'done', notes: 'pagina pubblicata' },
+      });
+      assert.strictEqual(done.status, 200, JSON.stringify(done.json));
+      assert.strictEqual(done.json.status, 'done');
+      const safetyForbidden = await api(base, '/api/admin/safety', { cookie: importedCookie });
+      assert.strictEqual(safetyForbidden.status, 403);
 
       const out = await api(base, '/api/logout', { method: 'POST', cookie: adminCookie });
       assert.deepStrictEqual(out.json, { ok: 1 });
@@ -554,14 +665,15 @@ async function integration(connectionString) {
       const adminCookie2 = cookieHeader(login.res);
       const listed = await api(base, '/api/admin/pricing', { cookie: adminCookie2 });
       assert.strictEqual(listed.json.mensile, 111);
-      const again = await imageBytes(base + login.json.avatar);
+      const again = await imageBytes(base + login.json.avatar, adminCookie2);
       assert.strictEqual(again.status, 200);
       assert.deepStrictEqual(again.buf, adaAvatar.buf);
 
       const imported = await api(base, '/api/login', { method: 'POST', body: { email: 'import@example.invalid', password: 'importpass' } });
       assert.strictEqual(imported.status, 200);
       assert.match(imported.json.avatar, /^\/api\/users\/\d+\/avatar\?v=/);
-      legacyAvatar = await imageBytes(base + imported.json.avatar);
+      const importedCookie2 = cookieHeader(imported.res);
+      legacyAvatar = await imageBytes(base + imported.json.avatar, importedCookie2);
       assert.strictEqual(legacyAvatar.status, 200);
       assert.match(legacyAvatar.type, /^image\/jpeg/);
       const legacyMeta = await sharp(legacyAvatar.buf).metadata();
@@ -569,7 +681,7 @@ async function integration(connectionString) {
       assert.ok(legacyMeta.width <= 256 && legacyMeta.height <= 256);
       assert.ok(legacyAvatar.buf.length < 80 * 1024);
       fs.unlinkSync(path.join(avDir, 'legacy-smoke.png'));
-      const still = await imageBytes(base + imported.json.avatar);
+      const still = await imageBytes(base + imported.json.avatar, importedCookie2);
       assert.deepStrictEqual(still.buf, legacyAvatar.buf);
 
       const pg = new Client({ connectionString });
@@ -593,10 +705,10 @@ async function integration(connectionString) {
       assert.strictEqual(floor.json.pricing.giornata, 21);
       assert.strictEqual(floor.json.image, '/media/floorplan.png');
       const login = await api(base, '/api/login', { method: 'POST', body: { email: 'ada@example.invalid', password: 'secret1' } });
-      const img = await imageBytes(base + login.json.avatar);
+      const img = await imageBytes(base + login.json.avatar, cookieHeader(login.res));
       assert.deepStrictEqual(img.buf, adaAvatar.buf);
       const imported = await api(base, '/api/login', { method: 'POST', body: { email: 'import@example.invalid', password: 'importpass' } });
-      const img2 = await imageBytes(base + imported.json.avatar);
+      const img2 = await imageBytes(base + imported.json.avatar, cookieHeader(imported.res));
       assert.deepStrictEqual(img2.buf, legacyAvatar.buf);
     });
     console.log('api flow ok');

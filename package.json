@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/print-unit.js && node print-agent/test/file-backend.js && node test/smoke.js && node test/print-e2e.js",
+    "test": "node test/rules-unit.js && node test/print-unit.js && node print-agent/test/file-backend.js && node test/smoke.js && node test/print-e2e.js",
     "build": "npm install --omit=dev"
   },
   "keywords": [],

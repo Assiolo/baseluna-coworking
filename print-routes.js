@@ -6,6 +6,7 @@ const logic = require('./lib/print-logic');
 const stripe = require('./lib/print-stripe');
 
 const { fail } = logic;
+const rules = require('./lib/rules');
 
 function safeEqual(presented, expected) {
   const a = Buffer.from(String(presented || ''));
@@ -26,6 +27,7 @@ async function auth(q, s, next) {
 
 function admin(q, s, next) {
   if (!q.u || q.u.role !== 'admin') return s.status(403).json({ error: 'Solo admin' });
+  try { require('./lib/safety').considerMail(); } catch (err) { console.error(err.message); }
   return next();
 }
 
@@ -230,6 +232,8 @@ function mount(app) {
 
   app.post('/api/print/jobs', auth, async (q, s, next) => {
     try {
+      const blocked = await rules.acceptanceBlock(q.u.id);
+      if (blocked) return s.status(403).json(blocked);
       const b = q.body || {};
       const result = await store.submitJob({
         userId: q.u.id,

@@ -10,10 +10,10 @@
 // v20261102u-home: mie prenotazioni + scrivania + riepilogo mese in home
 // v20261102s-home: «Oggi in ufficio» senza «ci sono»
 const $=s=>document.querySelector(s),A=document.getElementById('app');
-const api=async(u,o={})=>{const r=await fetch(u,{headers:{'Content-Type':'application/json'},...o,body:o.body&&JSON.stringify(o.body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Errore');return j};
+const api=async(u,o={})=>{const r=await fetch(u,{headers:{'Content-Type':'application/json'},...o,body:o.body&&JSON.stringify(o.body)});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Errore');e.code=j.code||'';e.status=r.status;throw e}return j};
 const PAY={bonifico:'Bonifico',paypal:'PayPal',contanti:'Contanti',satispay:'Satispay'},SLOT={mattina:'Mattina 9–13',pomeriggio:'Pomeriggio 14–19',giornata:'Giornata intera'};
 const today=()=>new Date().toISOString().slice(0,10);
-let ME=null,PLAN=null,view='home',serviceMsg='';
+let ME=null,PLAN=null,view='home',serviceMsg='',rulesState=null;
 const S={mode:'giornaliero',date:today(),month:today().slice(0,7),slot:'giornata',desk:null,pay:null,show:'piantina',occ:[]};
 let SITE={},TODAY={date:today(),bookings:[]};
 const DB_DOWN_MSG='Servizio temporaneamente non disponibile, riprova più tardi';
@@ -143,21 +143,34 @@ document.addEventListener('keydown',e=>{
   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
 });
 matchMedia(NAV_MQ).addEventListener('change',e=>{if(!e.matches) setNavOpen(false)});
-function render(){const gen=++paintGen;document.body.classList.remove('nav-open');document.body.classList.toggle('app-bg',!!ME);if(!ME){if(window.BaseTour)BaseTour.onLoggedOut();return LANDED?authView('login'):landing()}if(window.BaseTour&&!BaseTour.active&&!BaseTour.seen())BaseTour.arm=true;
+function render(){const gen=++paintGen;document.body.classList.remove('nav-open');document.body.classList.toggle('app-bg',!!ME);if(!ME){rulesState=null;if(window.OpsUI)OpsUI.closeGate();if(window.BaseTour)BaseTour.onLoggedOut();return LANDED?authView('login'):landing()}
  const items=[['home','Home',''],['prenota','Prenota','nav-prenota'],['mie','Le mie prenotazioni',''],['stampa','Stampa',''],['profilo','Il mio profilo','profile'],...(ME.role==='admin'?[['admin','Admin','']]:[])];
- const links=items.map(([k,l,t])=>`<a class="${view===k?'on':''}" data-v="${k}"${t?` data-tour="${t}"`:''}>${l}</a>`).join('')+'<a id="openGuidaMenu" class="nav-menu-only">Guida</a><a id="out">Esci</a>';
+ const links=items.map(([k,l,t])=>`<a class="${view===k?'on':''}" data-v="${k}"${t?` data-tour="${t}"`:''}>${l}</a>`).join('')+'<a href="/regolamento">Regolamento</a><a id="openGuidaMenu" class="nav-menu-only">Guida</a><a id="out">Esci</a>';
  A.innerHTML=`<div class="appbg-photo" aria-hidden="true"><img src="/media/dashboard-bg.jpg" alt=""></div><div class="appshade"></div><nav class="glass"><div class="nav-brand"><b id="goHome">Base <span>Luna</span> <span class="nav-fullword">Coworking</span></b><a id="openGuida" class="nav-guida">Guida</a></div>${avatar()}${navBurger()}${navPanel(links)}</nav>${svcNote()}<main id="m"></main>`;
  A.querySelectorAll('[data-v]').forEach(a=>a.onclick=()=>{view=a.dataset.v;render()});$('#out').onclick=async()=>{try{await api('/api/logout',{method:'POST'})}catch{}ME=null;LANDED=false;view='home';document.body.classList.remove('app-bg','nav-open');render()};
  $('#goHome').onclick=()=>{view='home';render()};
- const openGuide=()=>{if(window.BaseTour)BaseTour.open()};
+ const openGuide=()=>{if(rulesState&&rulesState.accepted===false)return;if(window.BaseTour)BaseTour.open()};
  const guida=$('#openGuida');if(guida)guida.onclick=e=>{e.preventDefault();openGuide()};
  const guidaM=$('#openGuidaMenu');if(guidaM)guidaM.onclick=e=>{e.preventDefault();setNavOpen(false);openGuide()};
  bindNav();
- const job=({home:homeView,prenota:bookView,mie:mineView,admin:adminView,profilo:profileView,stampa:()=>window.PrintUI.member(),gestione:()=>window.PrintUI.admin()})[view]();
- Promise.resolve(job).then(()=>{if(gen===paintGen&&window.BaseTour)BaseTour.afterPaint()},()=>{if(gen===paintGen&&window.BaseTour)BaseTour.afterPaint()})}
+ const job=({home:homeView,prenota:bookView,mie:mineView,admin:adminView,profilo:profileView,stampa:()=>window.PrintUI.member(),gestione:()=>window.PrintUI.admin(),regole:()=>window.OpsUI.rules(),presenze:()=>window.OpsUI.presence(),sicurezza:()=>window.OpsUI.safety()})[view]();
+ Promise.resolve(job).then(()=>finishPaint(gen),()=>finishPaint(gen))}
+async function finishPaint(gen){
+ if(gen!==paintGen)return;
+ if(!ME){if(window.BaseTour)BaseTour.afterPaint();return}
+ if(!rulesState||rulesState.userId!==ME.id){
+  try{const r=await api('/api/rules');if(gen!==paintGen)return;rulesState={userId:ME.id,version:r.version,accepted:!!r.accepted,cctv:!!r.cctv}}
+  catch(e){if(gen!==paintGen)return;rulesState=e.status===503?{userId:ME.id,accepted:true,skipped:true}:{userId:ME.id,accepted:false,cctv:false}}
+ }
+ if(gen!==paintGen)return;
+ if(rulesState.accepted===false){if(window.OpsUI)OpsUI.openGate(rulesState);if(window.BaseTour&&BaseTour.active)BaseTour.hide();return}
+ if(window.OpsUI)OpsUI.closeGate();
+ if(window.BaseTour&&!BaseTour.active&&!BaseTour.seen())BaseTour.arm=true;
+ if(window.BaseTour)BaseTour.afterPaint();
+}
 function landing(){document.body.classList.remove('app-bg');const P=PLAN.pricing;const vid=SITE.heroVideo?`<video class="bgvid" autoplay muted loop playsinline poster="${SITE.heroImage||''}"><source src="${SITE.heroVideo}" type="video/mp4"></video><div class="bgvid-shade"></div>`:'';A.innerHTML=`<div class="land has-bgvid">
 ${vid}<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="ring"></div><div class="pill3d"></div>
-<nav class="glass rise"><b class="brand"><i class="dot"></i>Base <span>Luna</span></b>${navBurger()}${navPanel('<a href="#spazi">Spazi</a><a href="#prezzi">Prezzi</a><a data-a="login">Accedi</a><a class="btn sm" data-a="reg">Registrati</a>')}</nav>
+<nav class="glass rise"><b class="brand"><i class="dot"></i>Base <span>Luna</span></b>${navBurger()}${navPanel('<a href="#spazi">Spazi</a><a href="#prezzi">Prezzi</a><a href="/regolamento">Regolamento</a><a data-a="login">Accedi</a><a class="btn sm" data-a="reg">Registrati</a>')}</nav>
 ${svcNote()}<header class="hero2"><div class="htxt"><p class="kick rise" style="--d:.1s"><i></i>Damanhur Crea · Creative studio & coworking</p>
 <h1 class="mega rise" style="--d:.2s">Crea<br><em>sulla</em> <span class="grad">Luna.</span></h1>
 <p class="lead rise" style="--d:.35s">Scrivanie in uno studio creativo dove design, AI e idee condividono lo stesso tavolo. Scegli la postazione, prenota un giorno o un mese intero.</p>
@@ -188,14 +201,14 @@ return `<div class="hc-live"><div class="hc-top"><small>Oggi in studio</small></
 <div class="glass tile reveal inspire"><p class="inspire-lead">Tra Design, Coworking e Damanhur Crea a Vidracco, Base Luna è pensato come un luogo dove le idee respirano: luce, silenzio quando serve, e una community Focus che lavora fianco a fianco.</p>
 <div class="inspire-grid"><div class="glass chip-inline">Coffee break</div><div class="glass chip-inline">Cucinino condiviso</div><div class="glass chip-inline">Bagno condiviso</div><div class="glass chip-inline">Wi-Fi 1 Gbit</div></div>
 <button class="btn sm" data-a="reg" style="align-self:flex-start;margin-top:18px">Vieni in studio →</button></div></section>
-<footer class="foot"><b>Base <span>Luna</span> Studio</b><small>Torino · baselunastudio.it</small></footer></div>`;
+<footer class="foot"><b>Base <span>Luna</span> Studio</b><small>Torino · <a href="/regolamento">Regolamento</a> · baselunastudio.it</small></footer></div>`;
  A.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{LANDED=true;authView(b.dataset.a)});
  bindNav();
  const L=A.querySelector('.land'),T=A.querySelector('#tilt'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});L.querySelectorAll('.reveal').forEach((r,i)=>{r.style.setProperty('--d',(i%3)*.12+'s');io.observe(r)});
  if(!RM)L.onmousemove=e=>{const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;L.querySelectorAll('.orb,.ring,.pill3d').forEach((s,i)=>s.style.translate=`${x*(i+1)*-22}px ${y*(i+1)*-22}px`);if(T)T.style.transform=`perspective(1000px) rotateY(${x*14}deg) rotateX(${-y*14}deg)`;L.style.setProperty('--mx',e.clientX+'px');L.style.setProperty('--my',e.clientY+'px')};startLiveClock(A)}
 function authView(t){document.body.classList.add('app-bg');A.innerHTML=`${SITE.heroVideo?`<video class="appvid" autoplay muted loop playsinline><source src="${SITE.heroVideo}" type="video/mp4"></video>`:''}<div class="appshade"></div><div class="glass auth rise"><a id="back" class="sub" style="cursor:pointer">← Home</a><div class="logo">Base <span>Luna</span></div><p class="sub">Coworking · Torino</p>${svcNote()}<div class="seg"><button class="${t==='login'?'on':''}" id="tl">Accedi</button><button class="${t==='reg'?'on':''}" id="tr">Registrati</button></div>
- <form id="f">${t==='reg'?'<label>Nome e cognome</label><input name="name" required>':''}<label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required minlength="6"><div class="err" id="e"></div><button class="btn" style="width:100%">${t==='login'?'Accedi':'Crea account'}</button></form></div>`;
+ <form id="f">${t==='reg'?'<label>Nome e cognome</label><input name="name" required>':''}<label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required minlength="6">${t==='reg'?`<label class="checkline"><input type="checkbox" name="rules" required> <span>Ho letto l'<a href="/regolamento#privacy" target="_blank" rel="noopener">Informativa privacy</a> e il <a href="/regolamento#regolamento" target="_blank" rel="noopener">Regolamento</a></span></label><label class="checkline"><input type="checkbox" name="promo"> <span>Comunicazioni promozionali</span></label><label class="checkline"><input type="checkbox" name="photo"> <span>Uso della foto profilo visibile agli altri membri</span></label>`:''}<div class="err" id="e"></div><button class="btn" style="width:100%">${t==='login'?'Accedi':'Crea account'}</button></form></div>`;
  $('#back').onclick=()=>{LANDED=false;render()};$('#tl').onclick=()=>authView('login');$('#tr').onclick=()=>authView('reg');
  $('#f').onsubmit=async e=>{e.preventDefault();try{ME=await api(t==='login'?'/api/login':'/api/register',{method:'POST',body:Object.fromEntries(new FormData(e.target))});view='home';render()}catch(x){$('#e').textContent=x.message}}}
 const range=()=>S.mode==='mensile'?[S.month+'-01',S.month+'-31']:[S.date,S.date];
@@ -265,6 +278,7 @@ async function homeView(){
     <div class="glass chip c-mid coffee ph-amen">☕ Coffee break</div>
   </div>
 </header>
+<section class="glass card presence-home" id="presence-home"><p class="sub">Presenza…</p></section>
 <section class="home-panels rise" style="--d:.55s">
   <div class="glass card home-panel" data-tour="bookings">
     <h2>Le mie prenotazioni</h2>
@@ -296,6 +310,7 @@ async function homeView(){
     wrap.onmousemove=e=>{const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;T.style.transform=`perspective(1000px) rotateY(${x*14}deg) rotateX(${-y*14}deg)`};
   }
   startLiveClock(A);
+  if(window.OpsUI)OpsUI.fillPresence(()=>gen===paintGen&&view==='home');
 }
 async function bookView(){const gen=paintGen;let bookErr='';try{await loadOcc()}catch(e){bookErr=e.message||'Errore'}try{const site=await api('/api/site');window.__payLinks={paypal:site.paypalPaymentUrl||'https://www.paypal.biz/baselunastudio',satispay:site.satispayPaymentUrl||''}}catch{window.__payLinks={paypal:'https://www.paypal.biz/baselunastudio',satispay:''}};if(gen!==paintGen||view!=='prenota')return;const P=PLAN.pricing,price=S.mode==='mensile'?P.mensile:P[S.slot];
  $('#m').innerHTML=`${welcome()}<h1>Prenota la tua postazione</h1><p class="sub">Scegli quando, dove e come pagare.</p>
@@ -314,7 +329,7 @@ async function bookView(){const gen=paintGen;let bookErr='';try{await loadOcc()}
  $('#mode').onclick=e=>{const b=e.target.closest('[data-k]');if(b){S.mode=b.dataset.k;ch()}};$('#show').onclick=e=>{if(e.target.dataset.k){S.show=e.target.dataset.k;bookView()}};
  $('.pay').onclick=e=>{const k=e.target.dataset.k;if(!k)return;S.pay=k;const desk=S.desk||'—',when=S.mode==='mensile'?('mese '+S.month):(S.date+' · '+(SLOT[S.slot]||S.slot));const openMail=(sub,body)=>{window.open('mailto:baselunastudio@proton.me?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body),'_blank')};if(k==='contanti'){openMail('Prenotazione coworking — pagamento in contanti','Ciao Base Luna,\n\nvorrei prenotare pagando in contanti.\n\nScrivania: '+desk+'\nData/periodo: '+when+'\n\nGrazie')}else if(k==='bonifico'){openMail('Prenotazione coworking — bonifico','Ciao Base Luna,\n\nvorrei i dati IBAN per pagare con bonifico.\n\nScrivania: '+desk+'\nData/periodo: '+when+'\n\nGrazie')}else if(k==='paypal'){window.open((window.__payLinks&&window.__payLinks.paypal)||'https://www.paypal.biz/baselunastudio','_blank','noopener,noreferrer')}else if(k==='satispay'){const u=(window.__payLinks&&window.__payLinks.satispay)||'';if(u)window.open(u,'_blank','noopener,noreferrer');else openMail('Prenotazione coworking — Satispay','Ciao Base Luna,\n\nvorrei pagare con Satispay.\n\nScrivania: '+desk+'\nData/periodo: '+when+'\n\nGrazie')}bookView()};
  if($('#dt'))$('#dt').onchange=e=>{S.date=e.target.value;ch()};if($('#sl'))$('#sl').onchange=e=>{S.slot=e.target.value;ch()};if($('#mo'))$('#mo').onchange=e=>{S.month=e.target.value;ch()};
- $('#go').onclick=async()=>{try{const r=await api('/api/bookings',{method:'POST',body:{deskId:S.desk,mode:S.mode,date:S.date,month:S.month,slot:S.slot,payment:S.pay}});if(r.payUrl){window.open(r.payUrl,'_blank','noopener,noreferrer')}$('#m').innerHTML=`<div class="glass card" style="text-align:center;padding:60px"><h1>Prenotazione registrata</h1><p class="sub">Scrivania ${S.desk} · ${r.days} giorn${r.days>1?'i':'o'} · €${r.amount} · ${PAY[S.pay]}</p><p>Stato: <span class="pill off">da saldare</span> — ${S.pay==='contanti'?'lo studio è stato avvisato: paghi in contanti all\'arrivo.':S.pay==='bonifico'?'ti invieremo l\'IBAN per il bonifico.':'pagamento da completare.'} Diventa <b>confermata</b> appena il pagamento è registrato.</p><button class="btn" id="mm">Le mie prenotazioni</button></div>`;S.desk=null;$('#mm').onclick=()=>{view='mie';render()}}catch(x){$('#e').textContent=x.message}}}
+ $('#go').onclick=async()=>{try{const r=await api('/api/bookings',{method:'POST',body:{deskId:S.desk,mode:S.mode,date:S.date,month:S.month,slot:S.slot,payment:S.pay}});if(r.payUrl){window.open(r.payUrl,'_blank','noopener,noreferrer')}$('#m').innerHTML=`<div class="glass card" style="text-align:center;padding:60px"><h1>Prenotazione registrata</h1><p class="sub">Scrivania ${S.desk} · ${r.days} giorn${r.days>1?'i':'o'} · €${r.amount} · ${PAY[S.pay]}</p><p>Stato: <span class="pill off">da saldare</span> — ${S.pay==='contanti'?'lo studio è stato avvisato: paghi in contanti all\'arrivo.':S.pay==='bonifico'?'ti invieremo l\'IBAN per il bonifico.':'pagamento da completare.'} Diventa <b>confermata</b> appena il pagamento è registrato.</p><button class="btn" id="mm">Le mie prenotazioni</button></div>`;S.desk=null;$('#mm').onclick=()=>{view='mie';render()}}catch(x){if(x.code==='RULES_NOT_ACCEPTED'){rulesState=null;if(window.OpsUI)OpsUI.openGate({});return}$('#e').textContent=x.message}}}
 function calendar(){const[y,m]=S.month.split('-').map(Number),n=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+6)%7;let h='LMMGVSD'.split('').map(c=>`<div class="h">${c}</div>`).join('')+'<div style="background:none"></div>'.repeat(off);
  for(let d=1;d<=n;d++){const ds=`${S.month}-${String(d).padStart(2,'0')}`,we=[0,6].includes(new Date(y,m-1,d).getDay()),c=S.occ.filter(b=>b.date===ds).length;h+=`<div class="${we?'we':c>=PLAN.desks.length?'full':''}">${d}<br><small style="color:var(--g)">${we?'–':(PLAN.desks.length-new Set(S.occ.filter(b=>b.date===ds).map(b=>b.deskId)).size)+' lib.'}</small></div>`}
  return`<label>Disponibilità del mese</label><div class="cal">${h}</div>`}
@@ -363,7 +378,8 @@ function renderPrintBlock(printRes){
 async function adminView(){
  const gen=paintGen;
  const printP=api('/api/admin/print/overview').then(data=>({ok:true,data})).catch(err=>({ok:false,error:(err&&err.message)||'Errore'}));
- const[u,b,pp,pr,printRes]=await Promise.all([api('/api/admin/users'),api('/api/admin/bookings'),api('/api/admin/payments'),api('/api/admin/pricing'),printP]);
+ const safetyP=api('/api/admin/safety').then(data=>({ok:true,data})).catch(err=>({ok:false,error:(err&&err.message)||'Errore'}));
+ const[u,b,pp,pr,printRes,safetyRes]=await Promise.all([api('/api/admin/users'),api('/api/admin/bookings'),api('/api/admin/payments'),api('/api/admin/pricing'),printP,safetyP]);
  if(gen!==paintGen||view!=='admin')return;
  const active=b.filter(x=>x.status!=='annullata');
  const byMonth={};
@@ -388,8 +404,13 @@ async function adminView(){
  const activeUsers=u.filter(x=>x.active).length;
  const todayList=todayRows.map(x=>`<li><b>${esc(x.deskId)}</b><span>${esc(x.user||'')} · ${esc(SLOT[x.slot]||x.slot)}</span><span class="pill ${x.status!=='confermata'?'off':''}">${esc(x.status)}</span></li>`).join('')||'<li class="adm-empty">Nessuna prenotazione oggi.</li>';
  const payRows=pp.map(p=>`<tr><td>${esc(p.user)}</td><td>${esc(p.deskId)}</td><td>${esc(p.dates[0])}${p.days>1?' → '+esc(p.dates[1]):''}</td><td>${p.method==='contanti'?'<b>Contanti da riscuotere</b>':esc(PAY[p.method]||p.method)}</td><td>€${p.amount}</td><td>${esc(p.status)}</td><td><button class="btn sm" data-p="${esc(p.group)}">Pagato ✓</button></td></tr>`).join('')||'<tr><td colspan="7">Nessuno</td></tr>';
+ const banner=safetyRes.ok&&window.OpsUI?OpsUI.bannerHtml(safetyRes.data.banner):'';
  $('#m').innerHTML=`<h1>Admin</h1><p class="sub">${u.length} account · ${confirmed} confermate · ${active.length} attive</p>
+ ${banner}
  <div class="adm-grid">
+ <section class="glass card adm-block"><p class="adm-kicker">Testi e accettazioni</p><h2>Regolamento</h2><p class="sub">Bozza, pubblicazione, videosorveglianza e registro delle accettazioni.</p><button type="button" class="btn" id="go-rules">Apri Regolamento</button></section>
+ <section class="glass card adm-block"><p class="adm-kicker">Evacuazione</p><h2>Presenze</h2><p class="sub">Chi è dentro ora, storico e ingresso senza prenotazione.</p><button type="button" class="btn" id="go-presence">Apri Presenze</button></section>
+ <section class="glass card adm-block"><p class="adm-kicker">Adempimenti</p><h2>Sicurezza</h2><p class="sub">Controlli, scadenzario e checklist. Il promemoria email, se il mittente è configurato, parte alla prima richiesta admin del giorno.</p><button type="button" class="btn js-go-safety">Apri Sicurezza</button></section>
  ${renderPrintBlock(printRes)}
  <section class="glass card adm-block"><h2>Pacchetti</h2><p class="sub">Prezzi usati in home e in Prenota.</p>
   <div class="adm-packs">
@@ -408,6 +429,9 @@ async function adminView(){
  </div>`;
  const m=$('#m');
  const goPrint=$('#go-print-admin');if(goPrint)goPrint.onclick=()=>{view='gestione';render()};
+ const goRules=$('#go-rules');if(goRules)goRules.onclick=()=>{view='regole';render()};
+ const goPresence=$('#go-presence');if(goPresence)goPresence.onclick=()=>{view='presenze';render()};
+ document.querySelectorAll('.js-go-safety').forEach(el=>el.onclick=()=>{view='sicurezza';render()});
  m.querySelectorAll('[data-p]').forEach(e=>e.onclick=async()=>{await api('/api/admin/pay/'+e.dataset.p+'/paid',{method:'POST'});adminView()});
  m.querySelectorAll('[data-u]').forEach(e=>e.onclick=async()=>{await api('/api/admin/users/'+e.dataset.u,{method:'PATCH',body:{active:e.dataset.a==='1'}});adminView()});
  m.querySelectorAll('[data-r]').forEach(e=>e.onclick=async()=>{await api('/api/admin/users/'+e.dataset.r,{method:'PATCH',body:{role:e.dataset.role}});adminView()});
@@ -423,9 +447,12 @@ function svcNote(){if(!serviceMsg)return '';return `<div class="glass svc-down" 
 const avatar=(cls='')=>ME.avatar?`<img class="av ${cls}" src="${ME.avatar}" alt="">`:`<span class="av ${cls} ini">${esc(ME.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`;
 function welcome(){const h=new Date().getHours(),g=h<12?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera';return`<section class="glass welcome rise"><div class="w-orb"></div><div class="w-av">${avatar('lg')}<i class="ring2"></i></div><div class="w-txt"><small>${g} · Base Luna Studio</small><h2 class="w-name">${esc(ME.name.split(' ')[0])}, <span class="grad">crea sulla Luna.</span></h2><p>${ME.bio?esc(ME.bio):'Racconta chi sei: aggiungi una foto e due righe su di te.'}</p>${ME.title?`<span class="chip-s">${esc(ME.title)}</span>`:''}</div><button class="btn ghost sm" id="goprof">${ME.bio||ME.avatar?'Modifica profilo':'Completa il profilo →'}</button></section>`}
 document.addEventListener('click',e=>{if(e.target.id==='goprof'){view='profilo';render()}});
-function profileView(){$('#m').innerHTML=`<h1>Il mio profilo</h1><p class="sub">Così ti riconoscono in studio.</p><div class="row"><div class="glass card prof-l"><div class="w-av big">${avatar('xl')}<i class="ring2"></i></div><label class="btn ghost sm up">Carica foto<input type="file" id="ph" accept="image/png,image/jpeg,image/webp" hidden></label><p class="sub" style="margin:10px 0 0;font-size:12px">PNG, JPG o WEBP · ridimensionata a 512px</p></div><div class="glass card"><label>Nome visualizzato</label><input id="pn" value="${esc(ME.name)}"><label>Ruolo / cosa fai</label><input id="pt" maxlength="60" placeholder="es. Designer, illustratrice, sviluppatore" value="${esc(ME.title)}"><label>Qualcosa su di te</label><textarea id="pb" maxlength="400" rows="5" placeholder="Su cosa lavori, cosa ti ispira…">${esc(ME.bio)}</textarea><button class="btn" id="ps">Salva profilo</button> <span id="pmsg" class="sub"></span></div></div>`;
+async function profileView(){if(!ME.consents){try{const me=await api('/api/me');if(me&&me.consents)ME.consents=me.consents}catch(e){}}
+ const c=ME.consents||{promo:{granted:false,at:null},photo:{granted:false,at:null}};
+ const when=iso=>iso?new Date(iso).toLocaleString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+ $('#m').innerHTML=`<h1>Il mio profilo</h1><p class="sub">Così ti riconoscono in studio.</p><div class="row"><div class="glass card prof-l"><div class="w-av big">${avatar('xl')}<i class="ring2"></i></div><label class="btn ghost sm up">Carica foto<input type="file" id="ph" accept="image/png,image/jpeg,image/webp" hidden></label><p class="sub" style="margin:10px 0 0;font-size:12px">PNG, JPG o WEBP · ridimensionata a 512px</p></div><div class="glass card"><label>Nome visualizzato</label><input id="pn" value="${esc(ME.name)}"><label>Ruolo / cosa fai</label><input id="pt" maxlength="60" placeholder="es. Designer, illustratrice, sviluppatore" value="${esc(ME.title)}"><label>Qualcosa su di te</label><textarea id="pb" maxlength="400" rows="5" placeholder="Su cosa lavori, cosa ti ispira…">${esc(ME.bio)}</textarea><h2>Consensi facoltativi</h2><label class="checkline"><input type="checkbox" id="c-promo" ${c.promo&&c.promo.granted?'checked':''}> <span>Comunicazioni promozionali${c.promo&&c.promo.at?' · aggiornato il '+esc(when(c.promo.at)):''}</span></label><label class="checkline"><input type="checkbox" id="c-photo" ${c.photo&&c.photo.granted?'checked':''}> <span>Foto profilo visibile agli altri membri${c.photo&&c.photo.at?' · aggiornato il '+esc(when(c.photo.at)):''}</span></label><button class="btn" id="ps">Salva profilo</button> <span id="pmsg" class="sub"></span></div></div>`;
  $('#ph').onchange=async e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.src=URL.createObjectURL(f);await img.decode();const c=document.createElement('canvas'),k=Math.min(1,512/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);try{ME=await api('/api/me/avatar',{method:'POST',body:{image:c.toDataURL('image/jpeg',.88)}});profileView()}catch(x){$('#pmsg').textContent=x.message}};
- $('#ps').onclick=async()=>{try{ME=await api('/api/me/profile',{method:'PATCH',body:{name:$('#pn').value,title:$('#pt').value,bio:$('#pb').value}});$('#pmsg').textContent='Salvato ✓';render()}catch(x){$('#pmsg').textContent=x.message}}}
+ $('#ps').onclick=async()=>{try{ME=await api('/api/me/profile',{method:'PATCH',body:{name:$('#pn').value,title:$('#pt').value,bio:$('#pb').value,promo:!!($('#c-promo')&&$('#c-promo').checked),photo:!!($('#c-photo')&&$('#c-photo').checked)}});$('#pmsg').textContent='Salvato ✓';render()}catch(x){$('#pmsg').textContent=x.message}}}
 if(window.BaseTour)BaseTour.bind({getView:()=>view,setView:v=>{view=v;render()},userId:()=>ME&&ME.id});
-window.BaseApp={go(v){view=v;render()}};
+window.BaseApp={go(v){view=v;render()},rulesAccepted(){if(ME)rulesState={userId:ME.id,accepted:true,version:rulesState&&rulesState.version};render()}};
 boot();

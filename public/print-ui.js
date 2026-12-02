@@ -23,7 +23,12 @@
     const text = await res.text();
     let json = {};
     try { json = text ? JSON.parse(text) : {}; } catch { json = {}; }
-    if (!res.ok) throw new Error(json.error || 'Errore');
+    if (!res.ok) {
+      const err = new Error(json.error || 'Errore');
+      err.code = json.code || '';
+      err.status = res.status;
+      throw err;
+    }
     return json;
   }
 
@@ -356,6 +361,7 @@
     } catch (e) {
       err.textContent = e.message;
       go.disabled = false;
+      if (e.code === 'RULES_NOT_ACCEPTED' && window.OpsUI) window.OpsUI.openGate({});
       if (/rimborsato/.test(e.message)) member();
     }
   }

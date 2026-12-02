@@ -203,14 +203,14 @@ async function main() {
     const noToken = await api(base, '/api/agent/config?agentId=studio-1');
     assert.strictEqual(noToken.status, 401);
 
-    const admin = await api(base, '/api/register', { method: 'POST', body: { name: 'Ada Admin', email: 'ada-print@example.invalid', password: 'secret1' } });
+    const admin = await api(base, '/api/register', { method: 'POST', body: { name: 'Ada Admin', email: 'ada-print@example.invalid', password: 'secret1', rules: true } });
     assert.strictEqual(admin.status, 200, JSON.stringify(admin.json));
     assert.strictEqual(admin.json.role, 'admin');
     const adminCookie = cookieHeader(admin.res);
-    const member = await api(base, '/api/register', { method: 'POST', body: { name: 'Lia Luna', email: 'lia-print@example.invalid', password: 'secret2' } });
+    const member = await api(base, '/api/register', { method: 'POST', body: { name: 'Lia Luna', email: 'lia-print@example.invalid', password: 'secret2', rules: true } });
     assert.strictEqual(member.json.role, 'user');
     const memberCookie = cookieHeader(member.res);
-    const other = await api(base, '/api/register', { method: 'POST', body: { name: 'Nico', email: 'nico-print@example.invalid', password: 'secret3' } });
+    const other = await api(base, '/api/register', { method: 'POST', body: { name: 'Nico', email: 'nico-print@example.invalid', password: 'secret3', rules: true } });
     const otherCookie = cookieHeader(other.res);
 
     const forbidden = await api(base, '/api/admin/print/overview', { cookie: memberCookie });
@@ -291,6 +291,21 @@ async function main() {
     assert.strictEqual(quote.status, 200, JSON.stringify(quote.json));
     assert.strictEqual(quote.json.costCents, 32);
     assert.strictEqual(quote.json.enough, true);
+
+    const publishedRules = await api(base, '/api/admin/rules/publish', {
+      method: 'POST', cookie: adminCookie, body: { confirm: true },
+    });
+    assert.strictEqual(publishedRules.status, 200, JSON.stringify(publishedRules.json));
+    const blockedPrint = await api(base, '/api/print/jobs', {
+      method: 'POST', cookie: memberCookie,
+      body: { uploadId: up.json.id, printerId, copies: 1, color: false, duplex: false, format: 'A4' },
+    });
+    assert.strictEqual(blockedPrint.status, 403);
+    assert.strictEqual(blockedPrint.json.code, 'RULES_NOT_ACCEPTED');
+    const acceptedRules = await api(base, '/api/rules/accept', { method: 'POST', cookie: memberCookie, body: {} });
+    assert.strictEqual(acceptedRules.status, 200, JSON.stringify(acceptedRules.json));
+    const acceptedAgain = await api(base, '/api/rules/accept', { method: 'POST', cookie: memberCookie, body: {} });
+    assert.strictEqual(acceptedAgain.status, 200);
 
     const job = await api(base, '/api/print/jobs', {
       method: 'POST', cookie: memberCookie,

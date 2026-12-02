@@ -7,6 +7,9 @@ const crypto = require('crypto');
 const sharp = require('sharp');
 const db = require('./db');
 const printRoutes = require('./print-routes');
+const opsRoutes = require('./ops-routes');
+const rules = require('./lib/rules');
+const consents = require('./lib/consents');
 
 const D = path.join(__dirname, 'data');
 const DB = path.join(D, 'db.json');
@@ -56,7 +59,12 @@ const auth = async (q, s, n) => {
   if (!q.u) return s.status(401).json({ error: 'Non autenticato' });
   return n();
 };
-const admin = (q, s, n) => (q.u.role === 'admin' ? n() : s.status(403).json({ error: 'Solo admin' }));
+const admin = (q, s, n) => {
+  if (q.u.role !== 'admin') return s.status(403).json({ error: 'Solo admin' });
+  try { require('./lib/safety').considerMail(); } catch (err) { console.error(err.message); }
+  return n();
+};
+const flag = (v) => v === true || v === 'on' || v === '1' || v === 'true';
 
 async function login(q, s, u) {
   const t = crypto.randomBytes(24).toString('hex');
@@ -76,10 +84,27 @@ app.get('/api/health', async (q, s) => {
 });
 
 app.post('/api/register', async (q, s) => {
-  const { name, email, password } = q.body || {};
+  const body = q.body || {};
+  const { name, email, password } = body;
   if (!name || !email || !password || password.length < 6) return s.status(400).json({ error: 'Compila tutti i campi (password min 6)' });
-  const user = await db.createUser({ name, email: email.toLowerCase(), hash: bc.hashSync(password, 10) });
+  if (!flag(body.rules)) return s.status(400).json({ error: 'Per creare l\'account serve l\'accettazione del Regolamento e dell\'Informativa privacy' });
+  const doc = await rules.publicDocument();
+  const user = await db.createUser({
+    name,
+    email: email.toLowerCase(),
+    hash: bc.hashSync(password, 10),
+    acceptance: {
+      version: doc.version,
+      ip: String(q.ip || '').slice(0, 80),
+      userAgent: String(q.get('user-agent') || '').slice(0, 300),
+    },
+    consents: [
+      { kind: 'promo', granted: flag(body.promo) },
+      { kind: 'photo', granted: flag(body.photo) },
+    ],
+  });
   if (!user) return s.status(409).json({ error: 'Email già registrata' });
+  rules.invalidateCache();
   await login(q, s, user);
 });
 
@@ -95,7 +120,9 @@ app.post('/api/logout', async (q, s) => {
   s.clearCookie('sid', cookieBase(q)).json({ ok: 1 });
 });
 
-app.get('/api/me', auth, (q, s) => s.json(pub(q.u)));
+app.get('/api/me', auth, async (q, s) => {
+  s.json({ ...pub(q.u), consents: await consents.latest(q.u.id) });
+});
 
 const AVATAR_SIDE = 256;
 const AVATAR_MAX_OUT = 80 * 1024;
@@ -121,7 +148,13 @@ app.patch('/api/me/profile', auth, async (q, s) => {
   if (typeof b.title === 'string') patch.title = b.title.slice(0, 60);
   if (typeof b.name === 'string' && b.name.trim()) patch.name = b.name.trim().slice(0, 60);
   const u = await db.updateUser(q.u.id, patch);
-  s.json(pub(u));
+  const consentPatch = {};
+  if ('promo' in b) consentPatch.promo = flag(b.promo);
+  if ('photo' in b) consentPatch.photo = flag(b.photo);
+  const saved = Object.keys(consentPatch).length
+    ? await consents.save(q.u.id, consentPatch)
+    : await consents.latest(q.u.id);
+  s.json({ ...pub(u), consents: saved });
 });
 
 app.post('/api/me/avatar', auth, async (q, s) => {
@@ -144,9 +177,13 @@ app.get('/api/users/:id/avatar', async (q, s) => {
   if (!Number.isInteger(id)) return s.sendStatus(404);
   const img = await db.getAvatar(id);
   if (!img) return s.sendStatus(404);
+  const viewer = await db.userBySession(q.cookies && q.cookies.sid);
+  const owner = viewer && viewer.id === id;
+  const isAdmin = viewer && viewer.role === 'admin';
+  if (!owner && !isAdmin && !(await consents.photoVisible(id))) return s.sendStatus(404);
   const mime = /^image\/(jpeg|png|webp)$/.test(img.contentType) ? img.contentType : 'application/octet-stream';
   s.set('Content-Type', mime);
-  s.set('Cache-Control', 'public, max-age=31536000, immutable');
+  s.set('Cache-Control', 'private, max-age=3600');
   s.set('X-Content-Type-Options', 'nosniff');
   s.send(img.bytes);
 });
@@ -190,6 +227,8 @@ const days = (m) => {
 };
 
 app.post('/api/bookings', auth, async (q, s) => {
+  const blocked = await rules.acceptanceBlock(q.u.id);
+  if (blocked) return s.status(403).json(blocked);
   const { deskId, mode, date, month, slot, payment } = q.body || {};
   const P = fp();
   const pricing = await db.getPricing();
@@ -372,6 +411,7 @@ app.post('/api/hots', (q, s) => {
 });
 
 printRoutes.mount(app);
+opsRoutes.mount(app, { auth, admin });
 
 app.get(/^\/(?!api).*/, (q, s) => s.sendFile(path.join(__dirname, 'public/index.html')));
 
