@@ -1148,8 +1148,71 @@ nav a.nav-guida:hover{color:#fff;background:rgba(255,255,255,.08)}
   .mega{font-size:clamp(52px,16vw,88px)}
   .hcard-wrap > .live-out{left:auto!important;right:6px!important;top:8px!important}
   .pay{grid-template-columns:1fr 1fr}
+  .rules-edit{grid-template-columns:1fr}
   .row > *{min-width:0;flex-basis:100%}
   main,.land,.phome{max-width:100%}
   .land{overflow-x:clip!important}
   .marq{max-width:100vw}
+}
+
+.foot a{color:#fff}
+.checkline{display:flex;gap:10px;align-items:flex-start;margin:12px 0;color:#fff;font-size:14px;line-height:1.4}
+.checkline input{width:auto;margin:3px 0 0;flex:0 0 auto}
+.checkline a{color:#fff}
+.rules-gate{position:fixed;inset:0;z-index:120;background:rgba(5,5,4,.72);display:grid;place-items:center;padding:18px}
+.rules-gate-card{width:min(480px,100%);padding:22px 22px 18px;color:#fff}
+.rules-gate-card h2{color:#fff;font-size:28px;letter-spacing:-.04em;text-transform:none}
+.rules-gate-card p{line-height:1.45}
+.rules-gate-card a{color:#fff}
+body.rules-gate-on{overflow:hidden}
+.rules-doc{max-width:860px;margin:0 auto;padding:8px 16px 64px}
+.rules-doc h1{color:#fff;-webkit-text-fill-color:#fff;background:none}
+.rules-head{margin:12px 0 22px}
+.rules-toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.rules-toc a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:8px 12px;font-size:14px}
+.rules-sec{padding:22px 22px 8px;margin:0 0 16px}
+.rules-sec h3{margin:18px 0 8px;font-size:18px}
+.rules-sec p,.rules-sec li{line-height:1.5}
+.rules-sec a{color:#fff}
+.rules-review{margin:8px auto 16px;padding:14px 18px;border-color:rgba(255,91,0,.7)!important}
+.rules-review p{margin:0}
+.rules-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+.rules-field small{display:block;color:var(--g);margin-top:-8px}
+.rules-edit{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 16px}
+.rules-preview{padding:14px 16px;min-height:180px}
+.rules-preview h3{margin:12px 0 6px}
+.rules-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rules-warn{padding:14px 18px;margin-bottom:16px;border-color:rgba(255,91,0,.65)!important}
+.rules-warn p{margin:0;line-height:1.45}
+.rules-history{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rules-history li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rules-old{white-space:pre-wrap;background:rgba(0,0,0,.35);border-radius:16px;padding:14px;max-height:320px;overflow:auto}
+.presence-home{padding:18px 20px;margin:8px 0 18px}
+.presence-home h2{margin:0 0 8px}
+.presence-sheet{background:#fff;color:#111;border-radius:24px;padding:18px;margin:0 0 16px}
+.presence-sheet h2,.presence-sheet p,.presence-sheet li{color:#111}
+.presence-sheet-h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.presence-now{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.presence-now li{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid #ddd;font-size:18px}
+.presence-now b{font-size:22px}
+.presence-empty{color:#444!important}
+.presence-grants{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.presence-grants li{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.presence-grants small{display:block;color:var(--g)}
+.safe-banner{padding:16px 18px;margin:0 0 16px;border-color:rgba(255,91,0,.65)!important}
+.safe-banner-list,.safe-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.safe-row,.safe-check{display:grid;gap:8px;padding:12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.safe-row{grid-template-columns:1.4fr repeat(3,minmax(0,1fr)) auto;align-items:end}
+.safe-row small,.safe-check small{display:block;color:var(--g)}
+.safe-check p{margin:6px 0 0;color:rgba(255,255,255,.82);font-size:14px;line-height:1.4}
+@media(max-width:800px){
+  .rules-fields,.rules-edit,.safe-row{grid-template-columns:1fr}
+  .presence-now li{font-size:17px}
+}
+@media print{
+  body.printing-presence *{visibility:hidden}
+  body.printing-presence #presence-now,
+  body.printing-presence #presence-now *{visibility:visible}
+  body.printing-presence #presence-now{position:absolute;inset:0;background:#fff;color:#111;box-shadow:none}
+  body.printing-presence .no-print{display:none!important}
 }
