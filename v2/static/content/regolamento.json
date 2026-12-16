@@ -1,0 +1,40 @@
+{
+  "version": "2026-12-1",
+  "updated": "2026-12-01",
+  "cctv": false,
+  "fields": {
+    "address": "",
+    "hours": "",
+    "referent": "",
+    "privacyContact": "",
+    "pec": "",
+    "extinguisher": "",
+    "firstAid": "",
+    "exits": "",
+    "assemblyPoint": "",
+    "phones": "",
+    "cctvAreas": ""
+  },
+  "sections": [
+    {
+      "id": "regolamento",
+      "title": "Regolamento dello spazio",
+      "body": "Questo regolamento vale per lo studio coworking di Base Luna Studio S.r.l. a Torino: sei postazioni, spazi comuni e una stampante condivisa. È una bozza da completare con i dati dello studio e da far rileggere a chi segue la sicurezza.\n\n## Accesso e orari\nSi entra con una prenotazione a proprio nome. Gli orari di accesso sono: {{orari}}. Fuori da questi orari l'ingresso va concordato con lo studio. L'indirizzo è: {{indirizzo}}.\n\n## Postazioni e spazi comuni\nSi usa la postazione prenotata. Corridoio, cucinino e bagno restano comuni: non si occupano come deposito e non si spostano mobili o cavi fissi.\n\n## Ordine e pulizia\nA fine utilizzo si libera il piano, si gettano i rifiuti nei contenitori e si lasciano cucina e bagno in ordine.\n\n## Rumore e chiamate\nIn zona scrivanie si parla a bassa voce. Le chiamate lunghe si fanno in un punto che lascia lavorare chi è accanto.\n\n## Ospiti\nUn ospite entra solo se lo studio è d'accordo e resta sotto la responsabilità di chi lo invita. L'ospite non occupa una postazione senza prenotazione.\n\n## Stampante\nLa stampante condivisa serve ai documenti di lavoro. Per ogni account valgono il credito e il tetto di pagine impostati dallo studio. Si evita di bloccare la coda con lavori molto lunghi.\n\n## Divieti\nÈ vietato fumare, anche le sigarette elettroniche. È vietato collegare ciabatte in cascata e usare apparecchi ad alto assorbimento senza autorizzazione dello studio. È vietato ostruire vie d'uscita, corridoi, porte ed estintori.\n\n## Beni personali\nComputer, borse e altri oggetti restano sotto la custodia di chi li porta. Lo studio custodisce i beni personali solo se li prende in consegna in modo esplicito.\n\n## Guasti e rischi\nUn guasto, una perdita, un odore di bruciato o un altro rischio si segnala subito al referente: {{referente}}.\n\n## Conseguenze\nChi viola il regolamento può ricevere un richiamo, la sospensione dell'accesso o l'esclusione dallo studio. Il danno causato alle persone, agli arredi o agli impianti si risarcisce."
+    },
+    {
+      "id": "emergenza",
+      "title": "Procedura di emergenza",
+      "body": "Lo studio è trattato come luogo di lavoro a basso rischio di incendio, secondo il DM 2 settembre 2021 e il DM 3 settembre 2021. Questa scheda dice come comportarsi. I punti esatti dei presidi vanno compilati prima di considerarla definitiva.\n\n## Incendio\nSi avvisa chi è nella stanza. Se la fiamma è piccola e si può agire senza rischio, si usa l'estintore, che si trova qui: {{estintore}}. Altrimenti si esce, si chiude la porta senza chiuderla a chiave e si chiama il 112.\n\n## Evacuazione\nSi esce a piedi. L'ascensore resta fermo: in emergenza si usano le scale. Le uscite sono: {{uscite}}. Il punto di raccolta è: {{raccolta}}. Si resta lì finché chi coordina i soccorsi dice che si può rientrare. Le vie d'esodo restano sempre libere da scatole, bici e cavi.\n\n## Malore o infortunio\nSe la persona è in pericolo immediato la si mette in sicurezza, altrimenti la si lascia dov'è. Si chiama il 112. La cassetta di primo soccorso si trova qui: {{primo_soccorso}}. Si usa solo per quello che si sa fare e si avvisa il referente.\n\n## Numeri utili\nEmergenza: 112. Altri numeri dello studio: {{numeri}}.\n\n## Rischi dello spazio\nIn applicazione del principio di coordinamento dell'art. 26 del D.Lgs. 81/2008, chi entra è informato dei rischi ordinari di questo ufficio: postazioni al videoterminale, impianti elettrici di uso comune, rischio incendio basso, eventuali scale o dislivelli, cucinino e attrezzature condivise. Chi frequenta lo spazio collabora a tenere libere le vie d'uscita e segnala subito guasti e pericoli."
+    },
+    {
+      "id": "privacy",
+      "title": "Informativa privacy",
+      "body": "Informativa sul trattamento dei dati personali (art. 13 del Regolamento UE 2016/679).\n\n## Titolare\nIl titolare è Base Luna Studio S.r.l. Sede: {{indirizzo}}. Contatto per la privacy: {{contatto_privacy}}. PEC o email: {{pec}}.\n\n## Dati trattati\nTrattiamo i dati dell'account (nome, email, password cifrata, ruolo), le prenotazioni e i pagamenti, la foto del profilo se la carichi, i log di stampa con i limiti di pagine e di credito del tuo account, e il registro delle accettazioni del regolamento (versione del testo, data e ora, indirizzo IP e user agent). La videosorveglianza, quando è attiva, è descritta nella sezione Videosorveglianza. Se quella sezione manca sulla pagina, nello studio risulta spenta.\n\n## Finalità e basi giuridiche\nAccount, prenotazioni e pagamenti servono a eseguire il contratto di uso dello spazio (art. 6.1.b). Il registro delle accettazioni e i log tecnici di sicurezza servono a documentare l'informativa e a tutelare lo studio (art. 6.1.c e 6.1.f). La foto visibile agli altri membri e le comunicazioni promozionali poggiano sul consenso, che è facoltativo e si revoca dal profilo (art. 6.1.a).\n\n## Conservazione\nI dati dell'account restano per la durata del rapporto. Prenotazioni e pagamenti restano per i tempi contabili e fiscali. Il registro delle accettazioni resta finché serve a dimostrare quale testo è stato accettato. I log di stampa restano per la gestione del credito e dei limiti per utente.\n\n## Destinatari\nI sistemi sono ospitati su Render e il database è su Neon (Postgres). Questi fornitori trattano i dati per conto dello studio, per erogare il servizio. I dati si comunicano all'autorità quando la legge lo richiede. Le comunicazioni promozionali partono solo con il consenso facoltativo raccolto in fase di iscrizione o dal profilo.\n\n## Diritti e reclamo\nPuoi chiedere accesso, rettifica, cancellazione, limitazione, opposizione e portabilità, e revocare i consensi facoltativi, scrivendo al contatto privacy. Puoi proporre reclamo al Garante per la protezione dei dati personali (https://www.garanteprivacy.it)."
+    },
+    {
+      "id": "videosorveglianza",
+      "title": "Videosorveglianza",
+      "body": "Informativa breve di primo livello, secondo le linee guida EDPB 3/2019 e le indicazioni del Garante. Vale solo quando lo studio pubblica questa sezione come attiva.\n\n## Titolare e contatto\nTitolare: Base Luna Studio S.r.l., {{indirizzo}}. Contatto: {{contatto_privacy}}. PEC o email: {{pec}}.\n\n## Finalità\nLe immagini servono alla sicurezza delle persone e alla tutela del patrimonio dello studio. La base giuridica è il legittimo interesse (art. 6.1.f del GDPR), dopo un bilanciamento con i diritti di chi entra. Il trattamento avviene per questa finalità di sicurezza.\n\n## Aree e tempi\nAree riprese: {{aree}}. Bagni e spazi di sola vestizione restano fuori dall'inquadratura. Le immagini si conservano al massimo 72 ore, salvo un'esigenza specifica di tutela (per esempio una richiesta dell'autorità o la difesa di un diritto), e in quel caso solo per il tempo necessario.\n\n## Diritti\nValgono i diritti indicati nell'informativa privacy. La richiesta si invia al contatto del titolare. All'ingresso è esposto un cartello che richiama questa informativa."
+    }
+  ]
+}
