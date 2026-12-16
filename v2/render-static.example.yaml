@@ -1,0 +1,14 @@
+# Esempio per un NUOVO Static Site Render.
+# Non è il Blueprint del web service di produzione.
+# Non copiare questo file in render.yaml alla radice del repository.
+services:
+  - type: web
+    runtime: static
+    name: baseluna-coworking-v2-static
+    branch: v2
+    buildCommand: "true"
+    staticPublishPath: v2/static
+    routes:
+      - type: rewrite
+        source: /regolamento
+        destination: /regolamento.html

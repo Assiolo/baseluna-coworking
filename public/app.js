@@ -35,6 +35,14 @@ async function boot(){
     }catch(e){}
     history.replaceState(null,'',location.pathname);
   }
+  // V2: ?vista=login|reg|prenota|admin. Senza parametro non cambia nulla.
+  const vista=new URLSearchParams(location.search).get('vista');
+  if(vista==='login'||vista==='reg'||vista==='prenota'||vista==='admin'){
+    if(!ME){LANDED=true;pendingAuth=vista==='reg'?'reg':'login';if(vista==='prenota'||vista==='admin')vistaAfterLogin=vista}
+    else if(vista==='prenota')view='prenota';
+    else if(vista==='admin'&&ME.role==='admin')view='admin';
+    history.replaceState(null,'',location.pathname);
+  }
   render();
   if(serviceMsg!==DB_DOWN_MSG)return;
   for(const ms of [1000,2000,4000,8000]){
@@ -82,7 +90,7 @@ function startLiveClock(root=document){
   tick();
   _clockTimer=setInterval(tick,1000);
 }
-let LANDED=false,paintGen=0;
+let LANDED=false,paintGen=0,pendingAuth='login',vistaAfterLogin='';
 const NAV_MQ='(max-width:1040px)';
 function navIsMobile(){return matchMedia(NAV_MQ).matches}
 function navBurger(){return `<button type="button" class="nav-burger" id="navBurger" aria-label="Apri il menu" aria-expanded="false" aria-controls="navMenu" aria-haspopup="dialog"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button>`}
@@ -143,7 +151,7 @@ document.addEventListener('keydown',e=>{
   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
 });
 matchMedia(NAV_MQ).addEventListener('change',e=>{if(!e.matches) setNavOpen(false)});
-function render(){const gen=++paintGen;document.body.classList.remove('nav-open');document.body.classList.toggle('app-bg',!!ME);if(!ME){rulesState=null;if(window.OpsUI)OpsUI.closeGate();if(window.BaseTour)BaseTour.onLoggedOut();return LANDED?authView('login'):landing()}
+function render(){const gen=++paintGen;document.body.classList.remove('nav-open');document.body.classList.toggle('app-bg',!!ME);if(!ME){rulesState=null;if(window.OpsUI)OpsUI.closeGate();if(window.BaseTour)BaseTour.onLoggedOut();return LANDED?authView(pendingAuth):landing()}
  const items=[['home','Home',''],['prenota','Prenota','nav-prenota'],['mie','Le mie prenotazioni',''],['stampa','Stampa',''],['profilo','Il mio profilo','profile'],...(ME.role==='admin'?[['admin','Admin','']]:[])];
  const links=items.map(([k,l,t])=>`<a class="${view===k?'on':''}" data-v="${k}"${t?` data-tour="${t}"`:''}>${l}</a>`).join('')+'<a href="/regolamento">Regolamento</a><a id="openGuidaMenu" class="nav-menu-only">Guida</a><a id="out">Esci</a>';
  A.innerHTML=`<div class="appbg-photo" aria-hidden="true"><img src="/media/dashboard-bg.jpg" alt=""></div><div class="appshade"></div><nav class="glass"><div class="nav-brand"><b id="goHome">Base <span>Luna</span> <span class="nav-fullword">Coworking</span></b><a id="openGuida" class="nav-guida">Guida</a></div>${avatar()}${navBurger()}${navPanel(links)}</nav>${svcNote()}<main id="m"></main>`;
@@ -207,10 +215,10 @@ return `<div class="hc-live"><div class="hc-top"><small>Oggi in studio</small></
  const L=A.querySelector('.land'),T=A.querySelector('#tilt'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});L.querySelectorAll('.reveal').forEach((r,i)=>{r.style.setProperty('--d',(i%3)*.12+'s');io.observe(r)});
  if(!RM)L.onmousemove=e=>{const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;L.querySelectorAll('.orb,.ring,.pill3d').forEach((s,i)=>s.style.translate=`${x*(i+1)*-22}px ${y*(i+1)*-22}px`);if(T)T.style.transform=`perspective(1000px) rotateY(${x*14}deg) rotateX(${-y*14}deg)`;L.style.setProperty('--mx',e.clientX+'px');L.style.setProperty('--my',e.clientY+'px')};startLiveClock(A)}
-function authView(t){document.body.classList.add('app-bg');A.innerHTML=`${SITE.heroVideo?`<video class="appvid" autoplay muted loop playsinline><source src="${SITE.heroVideo}" type="video/mp4"></video>`:''}<div class="appshade"></div><div class="glass auth rise"><a id="back" class="sub" style="cursor:pointer">← Home</a><div class="logo">Base <span>Luna</span></div><p class="sub">Coworking · Torino</p>${svcNote()}<div class="seg"><button class="${t==='login'?'on':''}" id="tl">Accedi</button><button class="${t==='reg'?'on':''}" id="tr">Registrati</button></div>
+function authView(t){pendingAuth=t==='reg'?'reg':'login';document.body.classList.add('app-bg');A.innerHTML=`${SITE.heroVideo?`<video class="appvid" autoplay muted loop playsinline><source src="${SITE.heroVideo}" type="video/mp4"></video>`:''}<div class="appshade"></div><div class="glass auth rise"><a id="back" class="sub" style="cursor:pointer">← Home</a><div class="logo">Base <span>Luna</span></div><p class="sub">Coworking · Torino</p>${svcNote()}<div class="seg"><button class="${t==='login'?'on':''}" id="tl">Accedi</button><button class="${t==='reg'?'on':''}" id="tr">Registrati</button></div>
  <form id="f">${t==='reg'?'<label>Nome e cognome</label><input name="name" required>':''}<label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required minlength="6">${t==='reg'?`<label class="checkline"><input type="checkbox" name="rules" required> <span>Ho letto l'<a href="/regolamento#privacy" target="_blank" rel="noopener">Informativa privacy</a> e il <a href="/regolamento#regolamento" target="_blank" rel="noopener">Regolamento</a></span></label><label class="checkline"><input type="checkbox" name="promo"> <span>Comunicazioni promozionali</span></label><label class="checkline"><input type="checkbox" name="photo"> <span>Uso della foto profilo visibile agli altri membri</span></label>`:''}<div class="err" id="e"></div><button class="btn" style="width:100%">${t==='login'?'Accedi':'Crea account'}</button></form></div>`;
  $('#back').onclick=()=>{LANDED=false;render()};$('#tl').onclick=()=>authView('login');$('#tr').onclick=()=>authView('reg');
- $('#f').onsubmit=async e=>{e.preventDefault();try{ME=await api(t==='login'?'/api/login':'/api/register',{method:'POST',body:Object.fromEntries(new FormData(e.target))});view='home';render()}catch(x){$('#e').textContent=x.message}}}
+ $('#f').onsubmit=async e=>{e.preventDefault();try{ME=await api(t==='login'?'/api/login':'/api/register',{method:'POST',body:Object.fromEntries(new FormData(e.target))});view=vistaAfterLogin==='prenota'?'prenota':(vistaAfterLogin==='admin'&&ME.role==='admin'?'admin':'home');vistaAfterLogin='';render()}catch(x){$('#e').textContent=x.message}}}
 const range=()=>S.mode==='mensile'?[S.month+'-01',S.month+'-31']:[S.date,S.date];
 const clash=(a,b)=>a==='giornata'||b==='giornata'||a===b;
 function state(id){const o=S.occ.filter(b=>b.deskId===id&&(S.mode==='mensile'||clash(b.slot,S.slot)));if(S.desk===id)return'sel';if(o.some(b=>b.mine))return'mine busy';return o.length?'busy':'free'}

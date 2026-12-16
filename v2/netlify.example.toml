@@ -1,0 +1,16 @@
+# Promemoria Netlify. Non spostare questo file alla radice del repository:
+# Netlify leggerebbe un netlify.toml in radice e basta.
+# Impostazioni da dashboard (branch v2):
+#   Base directory:     (vuota)
+#   Build command:      (vuoto, oppure true)
+#   Publish directory:  v2/static
+#
+# Equivalente se si preferisce la cartella del sito come base:
+#   Base directory:     v2/static
+#   Build command:      (vuoto, oppure true)
+#   Publish directory:  .
+
+[build]
+  base = ""
+  command = "true"
+  publish = "v2/static"

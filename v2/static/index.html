@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050505">
+<title>Base Luna Coworking</title>
+<meta name="description" content="Scrivanie in uno studio creativo a Torino. Prenota un giorno o un mese.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="media/logo-header-mobile.png" type="image/png">
+<link rel="preload" as="image" href="media/studio-bg-poster.jpg">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/preloader.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<header class="top glass">
+  <a class="brand" href="./">
+    <picture>
+      <source media="(max-width:700px)" srcset="media/logo-header-mobile.png 1x, media/logo-header-mobile@2x.png 2x">
+      <img src="media/logo-header-desktop.png" srcset="media/logo-header-desktop.png 1x, media/logo-header-desktop@2x.png 2x" alt="BASELUNA" width="181" height="48">
+    </picture>
+  </a>
+  <button type="button" class="burger" aria-expanded="false" aria-controls="menu" aria-label="Apri il menu"><span></span><span></span><span></span></button>
+  <nav class="menu" id="menu">
+    <a href="#spazi">Spazi</a>
+    <a href="#prezzi">Prezzi</a>
+    <a href="regolamento.html">Regolamento</a>
+    <a data-app="login" href="#">Accedi</a>
+    <a class="btn" data-app="reg" href="#">Registrati</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div>
+      <p class="kick">Damanhur Crea · Creative studio &amp; coworking</p>
+      <h1>Crea<br><em>sulla</em> <span>Luna.</span></h1>
+      <p class="lead">Scrivanie in uno studio creativo dove design, AI e idee condividono lo stesso tavolo. Scegli la postazione, prenota un giorno o un mese intero.</p>
+      <div class="cta">
+        <a class="btn lg" data-app="prenota" href="#">Prenota la tua scrivania →</a>
+        <a class="btn ghost lg" data-app="login" href="#">Accedi</a>
+      </div>
+      <div class="stats">
+        <div><b data-desks>6</b><small>postazioni</small></div>
+        <div><b>€<span data-price="giornata">20</span></b><small>al giorno</small></div>
+        <div><b>€<span data-price="mensile">290</span></b><small>al mese</small></div>
+      </div>
+    </div>
+    <div class="hero-card glass">
+      <img class="photo" src="media/hcard-bg.jpg" alt="">
+      <div class="cap glass">
+        <small class="kick">Isola 6</small>
+        <b>Scrivania A3</b>
+        <p>Vista finestra · Giornata intera</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="marq" aria-hidden="true"><div>Base Luna, Creative Design Studio · Damanhur Crea · Vidracco · Focus Community · Design · Coworking ·&nbsp;&nbsp;Base Luna, Creative Design Studio · Damanhur Crea · Vidracco · Focus Community · Design · Coworking ·&nbsp;&nbsp;</div></div>
+
+  <section class="sec wrap" id="prezzi">
+    <p class="kick reveal">Formule</p>
+    <h2 class="reveal">Un giorno, o tutto il mese.</h2>
+    <div class="tiles">
+      <article class="glass tile reveal">
+        <small>Giornaliero</small>
+        <b>€<span data-price="giornata">20</span></b>
+        <span>Giornata intera · mezza giornata da €<span data-price="mattina">12</span></span>
+        <a class="btn ghost" data-app="prenota" href="#">Prenota un giorno</a>
+      </article>
+      <article class="glass tile hot reveal">
+        <small>Pacchetto mensile</small>
+        <b>€<span data-price="mensile">290</span></b>
+        <span>Tutti i giorni feriali, giornata intera, sempre la stessa scrivania</span>
+        <a class="btn" data-app="prenota" href="#">Scegli il mensile</a>
+      </article>
+      <article class="glass tile quote reveal">
+        <p>“Un posto dove le idee prendono quota.”</p>
+        <small>Base Luna Studio</small>
+      </article>
+    </div>
+    <p class="sub">Prezzi di listino del file dello studio. In prenotazione vedi l’importo aggiornato.</p>
+  </section>
+
+  <section class="sec wrap" id="spazi">
+    <p class="kick reveal">Spazi</p>
+    <h2 class="reveal">Lo studio, in anteprima.</h2>
+    <div class="space">
+      <figure class="glass reveal">
+        <img src="media/spazi-desks.jpg" alt="Le scrivanie dell’isola, tre contro tre">
+      </figure>
+      <div class="glass cap reveal">
+        <small class="kick">Isola</small>
+        <b>6 postazioni · 3 contro 3</b>
+        <span>Un unico banco doppio: tre baie, spine centrale, pannelli laterali. Wi-Fi 1 Gbit, coffee break, cucinino e bagno condivisi.</span>
+      </div>
+    </div>
+    <p class="kick reveal" style="margin-top:64px">Come funziona</p>
+    <h2 class="reveal">Tre passi, zero attrito.</h2>
+    <div class="steps">
+      <article class="glass step reveal"><i>01</i><b>Scegli quando</b><span>Giorno, mattina, pomeriggio o pacchetto mensile.</span></article>
+      <article class="glass step reveal"><i>02</i><b>Scegli dove</b><span>Sulla piantina interattiva, dopo l’accesso.</span></article>
+      <article class="glass step reveal"><i>03</i><b>Paga come vuoi</b><span>Bonifico, PayPal, contanti o Satispay.</span></article>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="accesso">
+    <p class="kick reveal">Lo studio</p>
+    <h2 class="reveal">Entra quando vuoi.</h2>
+    <p class="lead reveal">Accesso, prenotazioni e pannello admin stanno sul servizio dello studio. Al clic compare una schermata di attesa e, dietro, svegliamo il servizio così non resta la pagina di caricamento dell’hosting.</p>
+    <div class="cta reveal">
+      <a class="btn" data-app="login" href="#">Accedi</a>
+      <a class="btn ghost" data-app="reg" href="#">Registrati</a>
+      <a class="btn ghost" data-app="prenota" href="#">Prenota</a>
+      <a class="btn ghost" data-app="admin" href="#">Admin</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot wrap">
+  <div>
+    <img src="media/logo-footer.png" srcset="media/logo-footer.png 1x, media/logo-footer@2x.png 2x" alt="BASELUNA" width="263" height="28">
+    <p class="fine">Torino · <a href="regolamento.html">Regolamento</a> · <a href="https://www.baselunastudio.it" target="_blank" rel="noopener">baselunastudio.it</a><br>Versione di prova statica. Accesso, prenotazioni e admin restano sul servizio dello studio.</p>
+  </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/ready.js"></script>
+<script src="js/preloader.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>

@@ -10,6 +10,7 @@ const printRoutes = require('./print-routes');
 const opsRoutes = require('./ops-routes');
 const rules = require('./lib/rules');
 const consents = require('./lib/consents');
+const healthCors = require('./lib/health-cors');
 
 const D = path.join(__dirname, 'data');
 const DB = path.join(D, 'db.json');
@@ -32,6 +33,15 @@ const linkFor = (m, amt) => {
 
 const app = express();
 app.set('trust proxy', 1);
+
+// Opzionale, solo /api/health. Senza V2_STATIC_ORIGINS non aggiunge header.
+// Vedi v2/README.md. Non cambia le altre rotte.
+app.use((q, s, next) => {
+  if (!healthCors.isHealthPath(q.path)) return next();
+  healthCors.applyHealthCors(q, s);
+  if (q.method === 'OPTIONS') return s.sendStatus(204);
+  return next();
+});
 
 const DB_DOWN = { ok: false, error: 'Servizio temporaneamente non disponibile, riprova più tardi' };
 
