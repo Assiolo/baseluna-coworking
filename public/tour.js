@@ -11,7 +11,7 @@
     { view: 'home', sel: '[data-tour="nav-prenota"]', radius: 999, title: 'Prenota', body: 'Qui scegli il giorno, la postazione sull’isola e come pagare.' },
     { view: 'prenota', sel: '[data-tour="when"]', radius: 28, title: 'Quando', body: 'Un giorno, con fascia oraria, oppure il pacchetto mensile sulla stessa scrivania.' },
     { view: 'prenota', sel: '#dk .isl-photo-wrap', radius: 16, dock: 'bottom', title: 'Isola A1–B3', body: 'Sei posti, tre contro tre. Verde libera, grigio occupata, arancio quella che scegli.' },
-    { view: 'prenota', sel: '[data-tour="pay"]', radius: 28, title: 'Come paghi', body: 'Bonifico, PayPal, contanti o Satispay. L’importo è nel riepilogo in basso.' },
+    { view: 'prenota', sel: '[data-tour="pay"]', radius: 28, title: 'Come paghi', body: 'Satispay con QR, oppure contanti. PayPal al momento non è attivo. L’importo è nel riepilogo in basso.' },
   ];
 
   const tour = {

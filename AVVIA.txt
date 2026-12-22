@@ -9,4 +9,4 @@ Base Luna Coworking — avvio locale
 Il primo account registrato diventa admin, se non ce n'è già uno.
 Account, sessioni, prenotazioni, pagamenti, prezzi dei pacchetti e foto profilo stanno su Postgres, non più su file locali.
 
-Link Satispay/PayPal: modifica data/config.json
+Link Satispay: data/config.json (default già impostato). PayPal al momento non è attivo.

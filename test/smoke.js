@@ -320,13 +320,25 @@ async function integration(connectionString) {
       const unauth = await api(base, '/api/bookings', { method: 'POST', body: {} });
       assert.strictEqual(unauth.status, 401);
 
-      const badDesk = await api(base, '/api/bookings', { method: 'POST', cookie: userCookie, body: { deskId: 'Z9', mode: 'giornaliero', date: '2026-12-01', slot: 'mattina', payment: 'bonifico' } });
+      const site = await api(base, '/api/site');
+      assert.strictEqual(site.status, 200);
+      assert.strictEqual(site.json.satispayPaymentUrl, 'https://www.satispay.com/app/pay/shops/80f442e9-d0a7-4878-8487-7362674fe650');
+      assert.strictEqual(site.json.paypalPaymentUrl, '');
+      const qr = await fetch(base + '/satispay-qr.png');
+      assert.strictEqual(qr.status, 200);
+      assert.match(qr.headers.get('content-type') || '', /image\/png/);
+
+      const badDesk = await api(base, '/api/bookings', { method: 'POST', cookie: userCookie, body: { deskId: 'Z9', mode: 'giornaliero', date: '2026-12-01', slot: 'mattina', payment: 'contanti' } });
       assert.strictEqual(badDesk.status, 400);
+      const noBonifico = await api(base, '/api/bookings', { method: 'POST', cookie: userCookie, body: { deskId: 'A1', mode: 'giornaliero', date: '2026-12-01', slot: 'mattina', payment: 'bonifico' } });
+      assert.strictEqual(noBonifico.status, 400);
+      const noPaypal = await api(base, '/api/bookings', { method: 'POST', cookie: userCookie, body: { deskId: 'A1', mode: 'giornaliero', date: '2026-12-01', slot: 'mattina', payment: 'paypal' } });
+      assert.strictEqual(noPaypal.status, 400);
 
       const romeToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Rome' });
       const todayBook = await api(base, '/api/bookings', {
         method: 'POST', cookie: userCookie,
-        body: { deskId: 'B1', mode: 'giornaliero', date: romeToday, slot: 'mattina', payment: 'bonifico' },
+        body: { deskId: 'B1', mode: 'giornaliero', date: romeToday, slot: 'mattina', payment: 'contanti' },
       });
       assert.strictEqual(todayBook.status, 200, JSON.stringify(todayBook.json));
       const pubToday = await api(base, '/api/today');
@@ -343,7 +355,7 @@ async function integration(connectionString) {
 
       const book = await api(base, '/api/bookings', {
         method: 'POST', cookie: userCookie,
-        body: { deskId: 'A1', mode: 'giornaliero', date: '2026-12-01', slot: 'mattina', payment: 'bonifico' },
+        body: { deskId: 'A1', mode: 'giornaliero', date: '2026-12-01', slot: 'mattina', payment: 'contanti' },
       });
       assert.strictEqual(book.status, 200, JSON.stringify(book.json));
       assert.strictEqual(book.json.amount, 12);
@@ -366,24 +378,24 @@ async function integration(connectionString) {
 
       const dayBlock = await api(base, '/api/bookings', {
         method: 'POST', cookie: userCookie,
-        body: { deskId: 'A1', mode: 'giornaliero', date: '2026-12-01', slot: 'giornata', payment: 'bonifico' },
+        body: { deskId: 'A1', mode: 'giornaliero', date: '2026-12-01', slot: 'giornata', payment: 'contanti' },
       });
       assert.strictEqual(dayBlock.status, 409);
 
       const month = '2026-11';
       const monthly = await api(base, '/api/bookings', {
         method: 'POST', cookie: userCookie,
-        body: { deskId: 'A2', mode: 'mensile', month, slot: 'mattina', payment: 'paypal' },
+        body: { deskId: 'A2', mode: 'mensile', month, slot: 'mattina', payment: 'satispay' },
       });
       assert.strictEqual(monthly.status, 200, JSON.stringify(monthly.json));
       assert.strictEqual(monthly.json.days, weekdayCount(month));
       assert.strictEqual(monthly.json.amount, 290);
       assert.strictEqual(monthly.json.status, 'in attesa di pagamento');
-      assert.strictEqual(monthly.json.payUrl, '/pay/paypal?g=' + monthly.json.group);
+      assert.strictEqual(monthly.json.payUrl, '/pay/satispay?g=' + monthly.json.group);
 
       const overlap = await api(base, '/api/bookings', {
         method: 'POST', cookie: adminCookie,
-        body: { deskId: 'A2', mode: 'giornaliero', date: '2026-11-02', slot: 'mattina', payment: 'bonifico' },
+        body: { deskId: 'A2', mode: 'giornaliero', date: '2026-11-02', slot: 'mattina', payment: 'contanti' },
       });
       assert.strictEqual(overlap.status, 409);
 
@@ -397,6 +409,8 @@ async function integration(connectionString) {
       assert.deepStrictEqual(pay.json.dates[0].slice(0, 7), month);
       assert.strictEqual(pay.json.amount, 290);
       assert.strictEqual(pay.json.status, 'in attesa');
+      assert.strictEqual(pay.json.method, 'satispay');
+      assert.strictEqual(pay.json.link, 'https://www.satispay.com/app/pay/shops/80f442e9-d0a7-4878-8487-7362674fe650');
 
       const reported = await api(base, '/api/pay/' + monthly.json.group + '/reported', { method: 'POST', cookie: userCookie });
       assert.deepStrictEqual(reported.json, { ok: 1 });
@@ -477,7 +491,7 @@ async function integration(connectionString) {
 
       const priced = await api(base, '/api/bookings', {
         method: 'POST', cookie: adminCookie,
-        body: { deskId: 'B2', mode: 'giornaliero', date: '2026-12-03', slot: 'giornata', payment: 'bonifico' },
+        body: { deskId: 'B2', mode: 'giornaliero', date: '2026-12-03', slot: 'giornata', payment: 'contanti' },
       });
       assert.strictEqual(priced.status, 200, JSON.stringify(priced.json));
       assert.strictEqual(priced.json.amount, 21);
@@ -575,7 +589,7 @@ async function integration(connectionString) {
 
       const blockedBook = await api(base, '/api/bookings', {
         method: 'POST', cookie: adminCookie,
-        body: { deskId: 'Z9', mode: 'giornaliero', date: '2026-12-20', slot: 'mattina', payment: 'bonifico' },
+        body: { deskId: 'Z9', mode: 'giornaliero', date: '2026-12-20', slot: 'mattina', payment: 'contanti' },
       });
       assert.strictEqual(blockedBook.status, 403);
       assert.strictEqual(blockedBook.json.code, 'RULES_NOT_ACCEPTED');

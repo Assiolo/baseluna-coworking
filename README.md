@@ -24,14 +24,16 @@ L'iscrizione ha la casella obbligatoria su informativa e regolamento: l'accettaz
 **Admin → Sicurezza** tiene il registro dei controlli periodici (DM 1/9/2021), lo scadenzario (estintori, dichiarazione di conformità DM 37/2008, messa a terra DPR 462/2001, RC, cassetta, formazione antincendio e primo soccorso) con stato ok / in scadenza / scaduta, e la checklist con la parte «solo se ci sono lavoratori». In cima c'è il disclaimer: è un supporto, e il giudizio resta di un RSPP o di un tecnico abilitato. Il banner delle voci da guardare si calcola aprendo Admin. Se SMTP o Resend sono configurati (`SMTP_HOST` e `SMTP_FROM`, oppure `RESEND_API_KEY` e `SMTP_FROM`), la prima richiesta admin del giorno può mandare una mail agli admin per le voci entrate in scadenza o scadute. Non c'è cron. Le tabelle si creano all'avvio con `CREATE TABLE IF NOT EXISTS`.
 
 Piantina sostituibile: `data/floorplan.json` (zones, desks con x/y) + `public/floorplan.js` (contratto `FloorPlan.render(el, plan, state, onPick)`). Il flusso di prenotazione usa solo gli id delle scrivanie. I prezzi mostrati e addebitati arrivano da Postgres.
-Pagamenti (demo, nessun gateway): Fatturazione, PayPal, Contanti, Satispay.
+Pagamenti (demo, nessun gateway): Satispay (prioritario, con QR), Contanti. PayPal resta visibile ma al momento non è attivo.
 
 ## Pagamenti (aggiornamento)
 - Step «1 · Quando» ha due card: **Ingresso giornaliero** e **Pacchetto mensile** (€ `pricing.mensile` su Postgres).
-- Nessuna prenotazione è `confermata` prima del pagamento. Satispay/PayPal → `in attesa di pagamento` + redirect a `/pay/<metodo>?g=<id>`. Fatturazione/Contanti → `da saldare`. L'admin clicca «Pagato ✓» in Admin → «Pagamenti da registrare» e la prenotazione diventa `confermata`.
-- **Link di pagamento**: incolla in `data/config.json` i link forniti dallo studio:
-  `{ "satispayPaymentUrl": "", "paypalPaymentUrl": "" }`
-  Segnaposto opzionali nel link: `{amount}` (euro) o `{amount_cents}`. Senza segnaposto il link si apre così com'è e l'importo è mostrato sulla nostra pagina. Se vuoto: pagina «In attesa del link di pagamento», nessun redirect.
+- Nessuna prenotazione è `confermata` prima del pagamento. Satispay → `in attesa di pagamento` + redirect a `/pay/satispay?g=<id>`. Contanti → `da saldare`. L'admin clicca «Pagato ✓» in Admin → «Pagamenti da registrare» e la prenotazione diventa `confermata`.
+- **Satispay**: metodo prioritario. QR in `public/satispay-qr.png` e link negozio `https://www.satispay.com/app/pay/shops/80f442e9-d0a7-4878-8487-7362674fe650`. Se `satispayPaymentUrl` in `data/config.json` è vuoto, il server usa questo URL di default.
+- **PayPal**: visibile in prenotazione ma disabilitato (`aria-disabled`). Nuove prenotazioni PayPal o bonifico vengono rifiutate. Prenotazioni già salvate restano leggibili.
+- **Link di pagamento**: in `data/config.json`:
+  `{ "satispayPaymentUrl": "https://www.satispay.com/app/pay/shops/80f442e9-d0a7-4878-8487-7362674fe650", "paypalPaymentUrl": "https://www.paypal.biz/baselunastudio" }`
+  Segnaposto opzionali nel link Satispay: `{amount}` (euro) o `{amount_cents}`. Senza segnaposto il link si apre così com'è e l'importo è mostrato sulla nostra pagina.
 - **Contanti**: ogni prenotazione in contanti scrive una notifica in `data/notifications.json` (utente, email, scrivania, date, importo, `sent:false`) e appare in Admin come «Contanti da riscuotere». L'invio reale (email/messaggio) allo studio lo fa l'agente Grok Bot leggendo questo file: nessun indirizzo email è configurato nel codice.
 - **Foto hero**: metti una foto dello studio in `public/` e scrivi in `data/config.json` `"heroImage": "/studio.jpg"` (variabile CSS `--hero`). Vuoto = sfondo gradiente scuro con forme cromate.
 
