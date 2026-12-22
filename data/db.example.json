@@ -22,7 +22,7 @@
       "date": "2026-11-10",
       "slot": "mattina",
       "mode": "giornaliero",
-      "payment": "bonifico",
+      "payment": "contanti",
       "status": "da saldare",
       "price": 12,
       "created": "2026-11-03T08:00:00.000Z"
@@ -39,7 +39,7 @@
       "mode": "giornaliero",
       "slot": "mattina",
       "amount": 12,
-      "method": "bonifico",
+      "method": "contanti",
       "status": "in attesa"
     }
   ]

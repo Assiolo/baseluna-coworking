@@ -1,5 +1,5 @@
 {
- "satispayPaymentUrl": "",
+ "satispayPaymentUrl": "https://www.satispay.com/app/pay/shops/80f442e9-d0a7-4878-8487-7362674fe650",
  "paypalPaymentUrl": "https://www.paypal.biz/baselunastudio",
  "heroImage": "/media/studio-bg-poster.jpg",
  "heroVideo": "/media/studio-bg.mp4"

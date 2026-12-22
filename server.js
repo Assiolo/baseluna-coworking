@@ -24,8 +24,11 @@ const notify = (n) => {
   a.push({ ...n, created: new Date().toISOString(), sent: false });
   fs.writeFileSync(NF, JSON.stringify(a, null, 1));
 };
+const SATISPAY_DEFAULT_URL = 'https://www.satispay.com/app/pay/shops/80f442e9-d0a7-4878-8487-7362674fe650';
+const satispayPaymentUrl = () => ((cfg().satispayPaymentUrl || '').trim() || SATISPAY_DEFAULT_URL);
 const linkFor = (m, amt) => {
-  const u = (cfg()[m + 'PaymentUrl'] || '').trim();
+  if (m === 'paypal') return null;
+  const u = m === 'satispay' ? satispayPaymentUrl() : (cfg()[m + 'PaymentUrl'] || '').trim();
   if (!u) return null;
   return u.replace(/\{amount_cents\}/g, Math.round(amt * 100)).replace(/\{amount\}/g, amt);
 };
@@ -190,7 +193,7 @@ app.get('/api/users/:id/avatar', async (q, s) => {
 
 app.get('/api/site', (q, s) => {
   const c = cfg();
-  s.json({ heroImage: c.heroImage || '', heroVideo: c.heroVideo || '', paypalPaymentUrl: c.paypalPaymentUrl || '', satispayPaymentUrl: c.satispayPaymentUrl || '' });
+  s.json({ heroImage: c.heroImage || '', heroVideo: c.heroVideo || '', paypalPaymentUrl: '', satispayPaymentUrl: satispayPaymentUrl() });
 });
 app.get('/api/floorplan', async (q, s) => {
   const plan = fp();
@@ -233,7 +236,7 @@ app.post('/api/bookings', auth, async (q, s) => {
   const P = fp();
   const pricing = await db.getPricing();
   if (!P.desks.find((d) => d.id === deskId)) return s.status(400).json({ error: 'Scrivania non valida' });
-  if (!['bonifico', 'paypal', 'contanti', 'satispay'].includes(payment)) return s.status(400).json({ error: 'Scegli un metodo di pagamento' });
+  if (!['contanti', 'satispay'].includes(payment)) return s.status(400).json({ error: 'Scegli un metodo di pagamento' });
   let dates, sl, price;
   if (mode === 'mensile') {
     if (!/^\d{4}-\d{2}$/.test(month || '')) return s.status(400).json({ error: 'Mese non valido' });
@@ -247,7 +250,7 @@ app.post('/api/bookings', auth, async (q, s) => {
     price = pricing[slot];
   }
   const bookMode = mode === 'mensile' ? 'mensile' : 'giornaliero';
-  const online = ['satispay', 'paypal'].includes(payment);
+  const online = payment === 'satispay';
   const st = online ? 'in attesa di pagamento' : 'da saldare';
   const result = await db.createBookingSet({
     userId: q.u.id, deskId, dates, slot: sl, mode: bookMode, payment, status: st, price,

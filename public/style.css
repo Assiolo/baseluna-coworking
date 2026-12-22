@@ -18,7 +18,7 @@ label{font-size:13px;color:var(--g)}
 .fp svg{width:100%;height:auto}.fp .z{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.18);stroke-width:.2}.fp .zl{fill:var(--g);font-size:2px}
 .fp g.d{cursor:pointer}.fp g.d rect{fill:rgba(255,255,255,.12);stroke:rgba(255,255,255,.4);stroke-width:.2}.fp g.d text{fill:#fff;font-size:1.8px;text-anchor:middle;dominant-baseline:middle}
 .fp g.sel rect{fill:var(--o);stroke:#fff}.fp g.free rect{fill:rgba(74,222,128,.25)}.fp g.mine rect{stroke:#4ade80;stroke-width:.5}
-.pay{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.pay button{padding:16px;border-radius:16px;border:1px solid var(--bd);background:rgba(255,255,255,.06);color:#fff;font:inherit;cursor:pointer}.pay button.on{border-color:var(--o);background:rgba(255,91,0,.2)}
+.pay{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pay button{padding:16px;border-radius:16px;border:1px solid var(--bd);background:rgba(255,255,255,.06);color:#fff;font:inherit;cursor:pointer}.pay button.on{border-color:var(--o);background:rgba(255,91,0,.2)}
 .sum{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.price{font-size:28px;font-weight:700}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}th{color:var(--g);font-weight:500}
 .pill{padding:3px 10px;border-radius:99px;font-size:12px;background:rgba(74,222,128,.18);color:#86efac}.pill.off{background:rgba(255,255,255,.1);color:var(--g)}
@@ -1147,7 +1147,7 @@ nav a.nav-guida:hover{color:#fff;background:rgba(255,255,255,.08)}
   .hc-big{font-size:clamp(26px,8vw,34px)}
   .mega{font-size:clamp(52px,16vw,88px)}
   .hcard-wrap > .live-out{left:auto!important;right:6px!important;top:8px!important}
-  .pay{grid-template-columns:1fr 1fr}
+  .pay,.pay-methods{grid-template-columns:1fr}
   .rules-edit{grid-template-columns:1fr}
   .row > *{min-width:0;flex-basis:100%}
   main,.land,.phome{max-width:100%}
@@ -1215,4 +1215,24 @@ body.rules-gate-on{overflow:hidden}
   body.printing-presence #presence-now *{visibility:visible}
   body.printing-presence #presence-now{position:absolute;inset:0;background:#fff;color:#111;box-shadow:none}
   body.printing-presence .no-print{display:none!important}
+}
+
+/* Payment methods: Satispay first, cash, PayPal inactive */
+.pay-methods{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;margin-bottom:18px}
+.pay-methods .pay-opt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:20px 18px;border-radius:22px!important;border:1px solid rgba(255,255,255,.18);background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.04));color:#fff;font:inherit;cursor:pointer;min-height:112px}
+.pay-methods .pay-opt b{font-size:20px;letter-spacing:-.03em}
+.pay-methods .pay-opt span{color:var(--g);font-size:13px}
+.pay-methods .pay-opt-priority{border-color:rgba(255,91,0,.38);background:linear-gradient(135deg,rgba(255,91,0,.12),rgba(255,255,255,.05))}
+.pay-methods .pay-badge{display:inline-flex;align-self:flex-start;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:var(--o)}
+.pay-methods .pay-opt.on{border-color:var(--o);background:rgba(255,91,0,.22);box-shadow:0 0 0 1px var(--o),0 12px 40px -10px rgba(255,91,0,.6),inset 0 1px 0 rgba(255,255,255,.2)}
+.pay-methods .pay-opt-priority.on{background:linear-gradient(135deg,rgba(255,91,0,.3),rgba(255,255,255,.06))}
+.pay-methods .pay-opt-off,.pay-methods .pay-opt:disabled{opacity:.48;cursor:not-allowed;filter:grayscale(.25);transform:none!important;box-shadow:none}
+.pay-methods .pay-opt-off:hover,.pay-methods .pay-opt:disabled:hover{transform:none;border-color:rgba(255,255,255,.18)}
+.pay-qr{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:8px 0 4px}
+.pay-qr-kicker{margin:0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--o);font-weight:700}
+.pay-qr-frame{background:#fff;padding:18px;border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.pay-qr-frame img{display:block;width:min(280px,72vw);height:auto}
+.pay-qr .sub{margin:0;max-width:420px}
+@media(max-width:800px){
+  .pay-methods{grid-template-columns:1fr}
 }
